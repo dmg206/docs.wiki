@@ -1,3 +1,57 @@
-ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQDTr0RUowAfQrVtySte+oxt+uWHOZ+u4jd58akZKnNjKgZK5fX8oMvUAp1/sWFazsSzgOyuN7SoGYklQCqbG6h3V636xlzPp68YUbNomBGIiQvhIJwv+vRkP6zeqwQY6vixMtI1C6BHLiDNzROteFQnoz3+toIKW/T/jD4n3UNXmkl+dz/pYn4Pr6YqEmCBNA5QGiU9uSp8G2COm87bH0n1m9YnBDWJPz7uNW7ZE8VExyIhyiVMrBE1rzqYhAIexT5ISviRgXn81IYJzYXZVq6dJPWJ1hrAQhsd2/RZmpH6qV7znLAXcUQPkpIRJKqIDgirKTX5NnCJgd/jB3MWXlgx em
+import os
+import numpy as np
+import cv2
+import shutil
 
-ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC/3v5k5HGup/S3xhs8uCuMd+hBjzmepfZQMGqYOmb/6EH878o4Lpw8RrShqBx+bNLcfYBFzK4uTxJ663QRU1BPP7UX329cQ7BI1nivVexNjh0XrC3u3ByHmeFBF+hKBumKrLZQRc6IJTILl4SSlbxZx5wWpXdjUUSKVO10Qfn3pVaVua3H1roRviaBxHhRrqXlkGHQ5Fpc3DOITwqMBNcKhoA/IKsuBGNsqlVWNh4hks3GdBaAOeENWruBvGbOZj7Isq9kptPBSTnoW4mnvOys3X1q2GHrUdGO6ueHd1iEOwCRKpTzhXEFJOVN1VOeZz54l1DraqeQznS3Hbi66Vlh cv
+test_path="/Users/leon/work/shanghai_comp/test"
+train_path="/Users/leon/work/shanghai_comp/train"
+
+def calc_cloud_ratio(file_path,dataset_path):
+    l=[]
+    i=0
+    with open(file_path) as f:
+        while True:
+            i += 1
+            line=f.readline()
+            if not line:
+                break
+            file_name=line.strip()
+            img_path=os.path.join(dataset_path,"data",file_name)
+            print(file_path)
+            shutil.copy(img_path,os.path.join(os.path.dirname(file_path),str(i).zfill(2)+".png"))
+            img=cv2.imread(img_path,0)
+            s=np.sum(np.where(img>0,1,0))
+            l.append(s)
+        cloud_ratio=sum(l)/(460*460.0)/len(l)   # 460*460/10
+    return cloud_ratio
+
+def statics(isTrainset=True):
+    cloud_ratio_list=[]
+
+    if isTrainset:
+        for i in range(40000):
+            src_path=os.path.join(train_path,"examples","example"+str(i+1).zfill(5))
+            input_file_path=os.path.join(src_path,"example"+str(i+1).zfill(5)+"-inputs-train.txt")
+            input_cloud_ratio = calc_cloud_ratio(input_file_path,train_path)
+            target_file_path=os.path.join(src_path,"example"+str(i+1).zfill(5)+"-targets-train.txt")
+            target_cloud_ratio = calc_cloud_ratio(target_file_path,train_path)
+            cloud_ratio_list.append([i+1,input_cloud_ratio,target_cloud_ratio])
+        save_file="train_cloud_ratio.txt"
+    else:
+        for i in range(3000):
+            src_path=os.path.join(test_path,"examples","example"+str(i+1).zfill(5))
+            input_file_path=os.path.join(src_path,"example"+str(i+1).zfill(5)+"-inputs-test.txt")
+            input_cloud_ratio = calc_cloud_ratio(input_file_path,train_path)
+            cloud_ratio_list.append(input_cloud_ratio)
+        save_file="test_cloud_ratio.txt"
+
+
+    cloud_ratio_list.sort()
+    with open(save_file,"w") as f:
+        write_str = ""
+        for i in range(len(cloud_ratio_list)):
+            write_str+=(str(cloud_ratio_list[i])+"\n")
+        f.write(write_str)
+if __name__ =="__main__":
+    isTrainset=True
+    statics(isTrainset)
